@@ -1,15 +1,15 @@
 // =========================================================
-// DATA
+// DATA — UNIT 1
 // =========================================================
-// Unit 1 content. As we add more units, each will be its own
-// array like this one, and the placement quiz / home dashboard
-// will pull from all of them.
-const unit1 = [
+const vowels1 = [
   { id: "v1", sinhala: "අ", romanized: "a" },
   { id: "v2", sinhala: "ආ", romanized: "ā" },
   { id: "v3", sinhala: "ඇ", romanized: "æ" },
   { id: "v4", sinhala: "ඉ", romanized: "i" },
   { id: "v5", sinhala: "උ", romanized: "u" },
+];
+
+const consonants1 = [
   { id: "c1", sinhala: "ක", romanized: "ka" },
   { id: "c2", sinhala: "ම", romanized: "ma" },
   { id: "c3", sinhala: "ත", romanized: "ta" },
@@ -17,22 +17,249 @@ const unit1 = [
   { id: "c5", sinhala: "ද", romanized: "da" },
 ];
 
-// The list of units for the Lessons Map.
-// CHANGED: added a fake "unit2" with status "locked" so we can test that
-// locked units render and behave correctly before real Unit 2 content exists.
+const unit1Review = [...vowels1, ...consonants1];
+
+// =========================================================
+// DATA — UNIT 2
+// =========================================================
+const vowels2 = [
+  { id: "v6", sinhala: "ඊ", romanized: "ī" },
+  { id: "v7", sinhala: "ඌ", romanized: "ū" },
+  { id: "v8", sinhala: "එ", romanized: "e" },
+  { id: "v9", sinhala: "ඔ", romanized: "o" },
+  { id: "v10", sinhala: "ඈ", romanized: "ǣ" },
+];
+
+const consonants2 = [
+  { id: "c6", sinhala: "ප", romanized: "pa" },
+  { id: "c7", sinhala: "බ", romanized: "ba" },
+  { id: "c8", sinhala: "ල", romanized: "la" },
+  { id: "c9", sinhala: "ර", romanized: "ra" },
+  { id: "c10", sinhala: "ස", romanized: "sa" },
+];
+
+const unit2Review = [...vowels2, ...consonants2];
+
+// =========================================================
+// DATA — UNIT 3: Dependent vowel signs (pili)
+// =========================================================
+const aSignLesson = [
+  { id: "d1", sinhala: "කා", romanized: "kā" },
+  { id: "d2", sinhala: "මා", romanized: "mā" },
+  { id: "d3", sinhala: "තා", romanized: "tā" },
+  { id: "d4", sinhala: "ගා", romanized: "gā" },
+  { id: "d5", sinhala: "දා", romanized: "dā" },
+];
+
+const iSignLesson = [
+  { id: "d6", sinhala: "කි", romanized: "ki" },
+  { id: "d7", sinhala: "මි", romanized: "mi" },
+  { id: "d8", sinhala: "ති", romanized: "ti" },
+  { id: "d9", sinhala: "ගි", romanized: "gi" },
+  { id: "d10", sinhala: "දි", romanized: "di" },
+];
+
+const unit3Review = [...aSignLesson, ...iSignLesson];
+
+// =========================================================
+// THE LESSON PATH
+// Every lesson starts "locked" here — real status gets computed by
+// recomputeLessonStatuses() based on saved progress, not hardcoded.
+// =========================================================
 const units = [
-  { id: "unit1", title: "Unit 1: Vowels & Consonants", status: "current", data: unit1 },
-  { id: "unit2", title: "Unit 2: Coming Soon", status: "locked", data: [] },
+  {
+    id: "unit1",
+    title: "Unit 1: Vowels & Consonants",
+    lessons: [
+      { id: "u1l1", title: "Lesson 1: Core Vowels", status: "locked", data: vowels1 },
+      { id: "u1l2", title: "Lesson 2: Core Consonants", status: "locked", data: consonants1 },
+      { id: "u1l3", title: "Lesson 3: Mixed Review", status: "locked", data: unit1Review },
+    ],
+  },
+  {
+    id: "unit2",
+    title: "Unit 2: More Vowels & Consonants",
+    lessons: [
+      { id: "u2l1", title: "Lesson 1: More Vowels", status: "locked", data: vowels2 },
+      { id: "u2l2", title: "Lesson 2: More Consonants", status: "locked", data: consonants2 },
+      { id: "u2l3", title: "Lesson 3: Mixed Review", status: "locked", data: unit2Review },
+    ],
+  },
+  {
+    id: "unit3",
+    title: "Unit 3: Vowel Signs (Pili)",
+    lessons: [
+      { id: "u3l1", title: "Lesson 1: The ā Sign", status: "locked", data: aSignLesson },
+      { id: "u3l2", title: "Lesson 2: The i Sign", status: "locked", data: iSignLesson },
+      { id: "u3l3", title: "Lesson 3: Mixed Review", status: "locked", data: unit3Review },
+    ],
+  },
 ];
 
 // =========================================================
 // APP STATE
 // =========================================================
-let selectedLevel = null;   // set on the level-select screen
-let quizState = null;       // holds { items, index, correct, title, onFinish } while a quiz is running
+let selectedLevel = null;
+let quizState = null;
 
-// Shortcut to grab the container we redraw into
+// The single source of truth for progress: which lesson IDs are done.
+// Everything else (locked/current/complete) is derived from this set.
+let completedLessonIds = new Set();
+
 const appEl = () => document.getElementById("app");
+
+// =========================================================
+// LESSON PATH HELPERS
+// =========================================================
+function getFlattenedLessons() {
+  return units.flatMap(unit => unit.lessons.map(lesson => ({ ...lesson, unitId: unit.id })));
+}
+
+function findLessonById(lessonId) {
+  for (const unit of units) {
+    const lesson = unit.lessons.find(l => l.id === lessonId);
+    if (lesson) return lesson;
+  }
+  return null;
+}
+
+// Walks the whole path in order and sets each lesson's status based on
+// completedLessonIds: complete if it's in the set, "current" for the
+// first one after that which isn't, "locked" for everything after that.
+function recomputeLessonStatuses() {
+  const flat = getFlattenedLessons();
+  let foundCurrent = false;
+
+  flat.forEach(flatLesson => {
+    const lessonObj = findLessonById(flatLesson.id);
+    if (!lessonObj) return;
+
+    if (completedLessonIds.has(lessonObj.id)) {
+      lessonObj.status = "complete";
+    } else if (!foundCurrent) {
+      lessonObj.status = "current";
+      foundCurrent = true;
+    } else {
+      lessonObj.status = "locked";
+    }
+  });
+}
+
+// =========================================================
+// FIRESTORE PERSISTENCE
+// =========================================================
+// Saves the current completedLessonIds set under this user's UID.
+// Fire-and-forget from the caller's perspective is fine here, but we
+// still use async/await internally so errors don't vanish silently.
+async function saveProgress() {
+  const user = window.firebaseAuth.currentUser;
+  if (!user) return; // shouldn't happen, but don't crash if it does
+
+  const progressRef = window.firestoreDoc(window.firestoreDb, "userProgress", user.uid);
+  try {
+    await window.firestoreSetDoc(progressRef, {
+      completedLessons: Array.from(completedLessonIds),
+    });
+  } catch (error) {
+    console.error("Failed to save progress:", error.message);
+  }
+}
+
+// Loads this user's saved progress (if any), rebuilds lesson statuses
+// from it, then decides where to send them: straight to the dashboard
+// if they've already made progress, or level select if they're new.
+async function loadProgressAndContinue() {
+  const user = window.firebaseAuth.currentUser;
+  const progressRef = window.firestoreDoc(window.firestoreDb, "userProgress", user.uid);
+
+  try {
+    const snapshot = await window.firestoreGetDoc(progressRef);
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      completedLessonIds = new Set(data.completedLessons || []);
+    } else {
+      completedLessonIds = new Set();
+    }
+  } catch (error) {
+    console.error("Failed to load progress:", error.message);
+    completedLessonIds = new Set();
+  }
+
+  recomputeLessonStatuses();
+
+  if (completedLessonIds.size > 0) {
+    renderHome(0, 0); // returning user with progress — skip straight to dashboard
+  } else {
+    renderLevelSelect(); // brand new user — start the normal first-time flow
+  }
+}
+
+// Marks a lesson complete, saves it, and moves to whatever's next.
+function completeLesson(lessonId, correct, total) {
+  completedLessonIds.add(lessonId);
+  recomputeLessonStatuses();
+  saveProgress(); // not awaited — UI moves on immediately, save happens in background
+  renderHome(correct, total);
+}
+
+// =========================================================
+// AUDIO (Web Speech API — no mp3 files needed)
+// =========================================================
+function playSinhala(text) {
+  if (!("speechSynthesis" in window)) {
+    alert("Audio isn't supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "si-LK";
+  window.speechSynthesis.speak(utterance);
+}
+
+// =========================================================
+// SCREEN 0: LOGIN / SIGN UP
+// =========================================================
+function renderAuthScreen() {
+  clearProgressDots();
+  appEl().innerHTML = `
+    <div class="card">
+      <p class="quiz-title">Sign in to Sinhala Basics</p>
+      <input type="email" id="emailInput" placeholder="Email" class="option" style="margin-bottom:10px;">
+      <input type="password" id="passwordInput" placeholder="Password" class="option" style="margin-bottom:16px;">
+      <button class="next-btn" id="signUpBtn">Sign Up</button>
+      <button class="next-btn" style="background:var(--surface-2); color:var(--text); margin-top:10px;" id="logInBtn">Log In</button>
+      <p class="feedback" id="authFeedback"></p>
+    </div>
+  `;
+
+  const emailInput = document.getElementById("emailInput");
+  const passwordInput = document.getElementById("passwordInput");
+  const feedback = document.getElementById("authFeedback");
+
+  document.getElementById("signUpBtn").onclick = async () => {
+    const email = emailInput.value;
+    const password = passwordInput.value;
+    feedback.textContent = "Creating account...";
+    try {
+      await window.createUserWithEmailAndPassword(window.firebaseAuth, email, password);
+      await loadProgressAndContinue();
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  };
+
+  document.getElementById("logInBtn").onclick = async () => {
+    const email = emailInput.value;
+    const password = passwordInput.value;
+    feedback.textContent = "Logging in...";
+    try {
+      await window.signInWithEmailAndPassword(window.firebaseAuth, email, password);
+      await loadProgressAndContinue();
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  };
+}
 
 // =========================================================
 // SCREEN 1: LEVEL SELECT
@@ -74,10 +301,7 @@ function renderLevelSelect() {
 // SCREEN 2: PLACEMENT QUIZ
 // =========================================================
 function startPlacementQuiz() {
-  // Right now we only have Unit 1's content to test against, so the
-  // placement quiz just uses it directly. Once more units exist, this
-  // should pull a handful of questions from across all units instead.
-  startQuiz(unit1, "Placement Quiz", finishPlacementQuiz);
+  startQuiz(unit1Review, "Placement Quiz", finishPlacementQuiz);
 }
 
 function finishPlacementQuiz(correct, total) {
@@ -86,36 +310,20 @@ function finishPlacementQuiz(correct, total) {
       <div class="done-screen">
         <h2>Placement quiz complete</h2>
         <p>You got ${correct} out of ${total} correct.</p>
-        <p>Since this course only has Unit 1 so far, everyone starts there —
+        <p>Since this course is still early, everyone starts at Lesson 1 —
         once more units exist, a strong score here will let you skip ahead.</p>
         <button class="next-btn" id="startLessonBtn">Start Lesson 1</button>
       </div>
     </div>
   `;
   document.getElementById("startLessonBtn").onclick = () => {
-    // CHANGED: instead of a separate finishLesson1 function, we now call
-    // the shared completeUnit() helper directly, telling it which unit
-    // ("unit1") just got finished.
-    startQuiz(unit1, "Lesson 1: Vowels & Consonants", (correct, total) => {
-      completeUnit("unit1", correct, total);
+    // recomputeLessonStatuses already ran in loadProgressAndContinue, so
+    // u1l1 is guaranteed "current" for any first-time user reaching here.
+    const firstLesson = findLessonById("u1l1");
+    startQuiz(firstLesson.data, firstLesson.title, (correct, total) => {
+      completeLesson("u1l1", correct, total);
     });
   };
-}
-
-// =========================================================
-// SHARED COMPLETION LOGIC
-// =========================================================
-// CHANGED: this replaces both the old finishLesson1() function AND the
-// inline callback that used to live inside renderLessonsMap(). Both of
-// those did the same job (mark a unit complete, then go home) slightly
-// differently. Now there's exactly one function responsible for that,
-// and it works for ANY unit id, not just "unit1".
-function completeUnit(unitId, correct, total) {
-  const unitObj = units.find(u => u.id === unitId);
-  if (unitObj) {
-    unitObj.status = "complete";
-  }
-  renderHome(correct, total);
 }
 
 // =========================================================
@@ -127,7 +335,7 @@ function renderLessonsMap() {
   appEl().innerHTML = `
     <div class="card">
       <p class="quiz-title">Your Learning Path</p>
-      <div class="map-path" id="mapPath"></div>
+      <div id="mapPath"></div>
       <button class="next-btn" style="background: var(--surface-2); color: var(--text); margin-top: 24px;" id="backHomeBtn">← Back to Home</button>
     </div>
   `;
@@ -135,37 +343,57 @@ function renderLessonsMap() {
   const mapPathEl = document.getElementById("mapPath");
 
   units.forEach(unit => {
-    const btn = document.createElement("button");
-    btn.className = `unit-item ${unit.status}`;
+    const unitHeader = document.createElement("p");
+    unitHeader.className = "quiz-title";
+    unitHeader.style.textAlign = "left";
+    unitHeader.style.margin = "20px 0 8px";
+    unitHeader.textContent = unit.title;
+    mapPathEl.appendChild(unitHeader);
 
-    if (unit.status === "locked") {
-      btn.innerHTML = `🔒 ${unit.title}`;
-    } else if (unit.status === "complete") {
-      btn.innerHTML = `✅ ${unit.title}`;
+    const lessonGroup = document.createElement("div");
+    lessonGroup.className = "map-path";
+
+    if (unit.lessons.length === 0) {
+      const placeholder = document.createElement("button");
+      placeholder.className = "unit-item locked";
+      placeholder.innerHTML = "🔒 Content coming soon";
+      placeholder.onclick = () => alert("This unit's lessons haven't been added yet.");
+      lessonGroup.appendChild(placeholder);
     } else {
-      btn.innerHTML = `🎯 ${unit.title}`;
+      unit.lessons.forEach(lesson => {
+        const btn = document.createElement("button");
+        btn.className = `unit-item ${lesson.status}`;
+
+        if (lesson.status === "locked") {
+          btn.innerHTML = `🔒 ${lesson.title}`;
+        } else if (lesson.status === "complete") {
+          btn.innerHTML = `✅ ${lesson.title}`;
+        } else {
+          btn.innerHTML = `🎯 ${lesson.title}`;
+        }
+
+        btn.onclick = () => {
+          if (lesson.status === "locked") {
+            alert("This lesson is locked! Complete the previous lesson first.");
+          } else {
+            startQuiz(lesson.data, lesson.title, (correct, total) => {
+              completeLesson(lesson.id, correct, total);
+            });
+          }
+        };
+
+        lessonGroup.appendChild(btn);
+      });
     }
 
-    btn.onclick = () => {
-      if (unit.status === "locked") {
-        alert("This unit is locked! Complete previous lessons to unlock.");
-      } else {
-        // CHANGED: uses the shared completeUnit() helper, passing this
-        // unit's own id — no more hardcoded "unit1" here.
-        startQuiz(unit.data, unit.title, (correct, total) => {
-          completeUnit(unit.id, correct, total);
-        });
-      }
-    };
-
-    mapPathEl.appendChild(btn);
+    mapPathEl.appendChild(lessonGroup);
   });
 
   document.getElementById("backHomeBtn").onclick = () => renderHome(0, 0);
 }
 
 // =========================================================
-// SCREEN 4: HOME DASHBOARD
+// SCREEN: HOME DASHBOARD
 // =========================================================
 function renderHome(correct, total) {
   clearProgressDots();
@@ -193,7 +421,6 @@ function renderHome(correct, total) {
 
 // =========================================================
 // REUSABLE QUIZ ENGINE
-// (Placement quiz, Lesson 1, and every future lesson all share this.)
 // =========================================================
 function startQuiz(items, title, onFinish) {
   quizState = { items, index: 0, correct: 0, title, onFinish };
@@ -214,11 +441,14 @@ function renderQuizQuestion() {
         <div class="ink-blob"></div>
         <div class="sinhala-letter">${item.sinhala}</div>
       </div>
+      <button class="speaker-btn" id="speakerBtn">🔊 Hear it</button>
       <p class="prompt">What sound does this make?</p>
       <div class="options" id="options"></div>
       <p class="feedback" id="feedback"></p>
     </div>
   `;
+
+  document.getElementById("speakerBtn").onclick = () => playSinhala(item.sinhala);
 
   const optionsEl = document.getElementById("options");
   options.forEach(sound => {
@@ -292,4 +522,4 @@ function clearProgressDots() {
 // =========================================================
 // START THE APP
 // =========================================================
-renderLevelSelect();
+renderAuthScreen();

@@ -9,6 +9,18 @@
   --text-dim: #93a3a8;
 }
 
+/* --- Light theme override (toggled via a class on <html>) --- */
+html.light-theme {
+  --bg: #f7f1e6;
+  --surface: #ffffff;
+  --surface-2: #efe6d8;
+  --gold: #c98a3e;
+  --coral: #b23a2f;
+  --green: #3f7a56;
+  --text: #23201b;
+  --text-dim: #6b625a;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -21,7 +33,30 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  transition: background 0.2s ease, color 0.2s ease;
 }
+
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--surface-2);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background 0.2s ease;
+  z-index: 10;
+}
+
+.theme-toggle:hover { border-color: var(--gold); }
+.theme-toggle:active { transform: scale(0.95); }
 
 .shell {
   width: 100%;
@@ -52,6 +87,12 @@ body {
   border-radius: 20px;
   padding: 40px 28px 32px;
   text-align: center;
+  animation: cardFadeIn 0.35s ease;
+}
+
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .quiz-title {
@@ -61,102 +102,68 @@ body {
   margin: 0 0 20px;
 }
 
-.letter-wrap {
-  position: relative;
-  height: 140px;
+/* --- Hearts (lives) shown during quizzes --- */
+.hearts-row {
   display: flex;
-  align-items: center;
+  gap: 6px;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+  font-size: 20px;
 }
 
-.ink-blob {
-  position: absolute;
-  width: 150px;
-  height: 130px;
-  background: radial-gradient(circle at 35% 30%, var(--gold), var(--coral) 120%);
-  opacity: 0.18;
-  border-radius: 58% 42% 61% 39% / 47% 53% 47% 53%;
+.heart {
+  color: var(--coral);
 }
 
-.sinhala-letter {
-  position: relative;
-  font-family: 'Noto Sans Sinhala', sans-serif;
-  font-weight: 700;
-  font-size: 88px;
-  color: var(--gold);
-}
-
-.prompt {
-  font-family: 'Fraunces', serif;
-  font-size: 19px;
-  color: var(--text);
-  margin: 0 0 24px;
-}
-
-.options {
-  display: grid;
-  gap: 10px;
-}
-
-.option {
-  font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 14px;
-  border-radius: 12px;
-  border: 2px solid var(--surface-2);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.15s ease, transform 0.1s ease;
-}
-
-.option:hover { border-color: var(--gold); }
-.option:active { transform: scale(0.98); }
-
-.option.correct {
-  border-color: var(--green);
-  background: #22352a;
+.heart.lost {
+  color: var(--surface-2);
+  animation: correctBounce 0.35s ease;
 }
 
 .option.wrong {
   border-color: var(--coral);
   background: #33201f;
+  animation: wrongShake 0.4s ease;
 }
 
-.feedback {
-  min-height: 20px;
-  margin: 16px 0 0;
-  font-size: 14px;
-  color: var(--text-dim);
+@keyframes correctBounce {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.04); }
+  60% { transform: scale(0.98); }
+  100% { transform: scale(1); }
 }
 
-.next-btn {
-  display: block;
-  width: 100%;
-  margin-top: 20px;
-  padding: 14px;
-  border: none;
-  border-radius: 12px;
-  background: var(--gold);
-  color: var(--bg);
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Respect users who've asked for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .card, .option.correct, .option.wrong {
+    animation: none;
+  }
+}
+
+/* --- Streak & XP pills shown on the home dashboard --- */
+.stats-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.stat-pill {
+  background: var(--surface-2);
+  color: var(--text);
   font-family: 'Inter', sans-serif;
-  font-weight: 700;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.done-screen h2 {
-  font-family: 'Fraunces', serif;
-  font-size: 26px;
-  margin: 0 0 8px;
-}
-
-.done-screen p {
-  color: var(--text-dim);
-  line-height: 1.5;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
 }
 
 /* --- Home dashboard nav grid --- */
@@ -180,6 +187,146 @@ body {
 }
 
 .nav-item:hover { border-color: var(--gold); }
+
+/* --- Alphabet reference grid (Characters mode) --- */
+.alphabet-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.alphabet-tile {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 14px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.alphabet-tile-si {
+  font-family: 'Noto Sans Sinhala', sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  color: var(--gold);
+}
+
+.alphabet-tile-rom {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+/* --- Profile screen --- */
+.profile-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--coral));
+  color: var(--bg);
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.profile-name-input {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  text-align: center;
+  width: 100%;
+  padding: 4px;
+  margin-bottom: 4px;
+  transition: border-color 0.15s ease;
+}
+
+.profile-name-input:focus {
+  outline: none;
+  border-bottom-color: var(--gold);
+}
+
+.profile-name-input::placeholder {
+  color: var(--text-dim);
+}
+
+.profile-joindate {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 20px;
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.profile-stat-card {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 16px 10px;
+  text-align: center;
+}
+
+.profile-stat-number {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  display: block;
+}
+
+.profile-stat-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.profile-progress-track {
+  height: 10px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.profile-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.profile-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-settings .danger-btn {
+  background: var(--coral);
+  color: #fff;
+}
 
 /* --- Lessons Map Path styles --- */
 .map-path {
@@ -224,4 +371,89 @@ body {
 
 .unit-item:not(.locked):hover {
   transform: translateY(-2px);
+}
+
+/* --- Responsive breakpoints ---
+   Three tiers so the layout eases in gradually instead of jumping:
+   tablet+ (roomier), standard phones, and small/older phones. --- */
+
+/* Tablet and up: a little extra breathing room since there's space */
+@media (min-width: 600px) {
+  .shell {
+    max-width: 460px;
+  }
+}
+
+/* Standard phones */
+@media (max-width: 480px) {
+  body {
+    padding: 16px;
+  }
+
+  .card {
+    padding: 32px 22px 28px;
+    border-radius: 18px;
+  }
+
+  .letter-wrap {
+    height: 120px;
+  }
+
+  .sinhala-letter {
+    font-size: 76px;
+  }
+
+  .prompt {
+    font-size: 18px;
+  }
+
+  .alphabet-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Small / older phones (e.g. iPhone SE-sized screens) */
+@media (max-width: 360px) {
+  body {
+    padding: 10px;
+  }
+
+  .card {
+    padding: 24px 16px 20px;
+    border-radius: 14px;
+  }
+
+  .letter-wrap {
+    height: 100px;
+  }
+
+  .sinhala-letter {
+    font-size: 60px;
+  }
+
+  .prompt {
+    font-size: 16px;
+  }
+
+  .nav-grid {
+    gap: 6px;
+  }
+
+  .nav-item {
+    padding: 12px 6px;
+    font-size: 13px;
+  }
+
+  .theme-toggle {
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .alphabet-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
 }

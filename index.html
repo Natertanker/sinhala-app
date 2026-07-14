@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sinhala Basics</title>
 
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;600;700&family=Noto+Sans+Sinhala:wght@500;700&display=swap" rel="stylesheet">
 
@@ -16,6 +23,45 @@
   <div class="progress" id="progress"></div>
   <div id="app"></div>
 </div>
+
+<!-- Firebase: loaded as ES modules straight from Google's CDN, no npm install needed. -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCOrhd4DxPZiSdSi8gO4xNRfk0fpOlKilQ",
+    authDomain: "sinhala-basics.firebaseapp.com",
+    projectId: "sinhala-basics",
+    storageBucket: "sinhala-basics.firebasestorage.app",
+    messagingSenderId: "670368905957",
+    appId: "1:670368905957:web:03468b98d80f83bf91720c"
+  };
+
+  const firebaseApp = initializeApp(firebaseConfig);
+  const auth = getAuth(firebaseApp);
+  const db = getFirestore(firebaseApp);
+
+  // script.js is a plain (non-module) script, so it can't use `import`
+  // itself. Exposing everything on `window` is how it reaches these.
+  window.firebaseAuth = auth;
+  window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+  window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+  window.firestoreDb = db;
+  window.firestoreDoc = doc;
+  window.firestoreGetDoc = getDoc;
+  window.firestoreSetDoc = setDoc;
+</script>
 
 <script src="script.js"></script>
 </body>
